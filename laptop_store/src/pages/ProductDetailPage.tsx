@@ -1,13 +1,20 @@
 import React, { useState } from 'react';
 import { useParams, Link } from 'react-router';
 import { ShoppingCart, Heart } from 'lucide-react';
-import { getLaptopById } from '../data/laptops';
+import { getLaptopById, getReviewsByLaptopId } from '../data/laptops';
 import { useStore } from '../context/StoreContext';
+import type { Review } from '../types';
 
 export const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [activeTab, setActiveTab] = useState<'description' | 'reviews' | 'specs'>('description');
   const [selectedImage, setSelectedImage] = useState<number>(0);
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [newReviewRating, setNewReviewRating] = useState(5);
+  const [newReviewContent, setNewReviewContent] = useState('');
+  const [newReviewImage, setNewReviewImage] = useState<string | null>(null);
+  const [addedReviews, setAddedReviews] = useState<Review[]>([]);
+
   const { addToCart, toggleWishlist, wishlist } = useStore();
 
   const laptop = getLaptopById(id || '');
@@ -23,6 +30,8 @@ export const ProductDetailPage: React.FC = () => {
   const isInWishlist = wishlist.includes(laptop.id);
 
   const images = laptop.images && laptop.images.length > 0 ? laptop.images : [laptop.image];
+  const productReviews = getReviewsByLaptopId(laptop.id);
+  const allReviews = [...addedReviews, ...productReviews];
 
   return (
     <main className="container mx-auto px-4 py-8">
@@ -200,8 +209,171 @@ export const ProductDetailPage: React.FC = () => {
             </div>
           )}
           {activeTab === 'reviews' && (
-            <div className="text-gray-600">
-              Chưa có đánh giá (Placeholder)
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+              {/* Left Column: Rating Summary */}
+              <div className="lg:col-span-1">
+                <h3 className="text-xl font-bold text-gray-900 mb-6">Customer Ratings</h3>
+                <div className="flex items-center mb-4">
+                  <span className="text-5xl font-bold text-blue-600 mr-4">{laptop.rating}</span>
+                  <div>
+                    <div className="flex text-yellow-400 mb-1">
+                      {[...Array(5)].map((_, i) => (
+                        <svg key={i} className={`w-5 h-5 fill-current ${i < Math.floor(laptop.rating) ? 'text-yellow-400' : 'text-gray-300'}`} viewBox="0 0 20 20">
+                          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                        </svg>
+                      ))}
+                    </div>
+                    <p className="text-sm text-gray-500">Based on {laptop.reviewCount} reviews</p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 mb-8">
+                  <div className="flex items-center text-sm">
+                    <span className="w-12 text-gray-600">5 star</span>
+                    <div className="flex-1 mx-4 h-2 bg-gray-200 rounded-full overflow-hidden">
+                      <div className="h-full bg-blue-600 rounded-full" style={{ width: '85%' }}></div>
+                    </div>
+                    <span className="w-8 text-right text-gray-500">85%</span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <span className="w-12 text-gray-600">4 star</span>
+                    <div className="flex-1 mx-4 h-2 bg-gray-200 rounded-full overflow-hidden">
+                      <div className="h-full bg-blue-600 rounded-full" style={{ width: '10%' }}></div>
+                    </div>
+                    <span className="w-8 text-right text-gray-500">10%</span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <span className="w-12 text-gray-600">3 star</span>
+                    <div className="flex-1 mx-4 h-2 bg-gray-200 rounded-full overflow-hidden">
+                      <div className="h-full bg-blue-600 rounded-full" style={{ width: '5%' }}></div>
+                    </div>
+                    <span className="w-8 text-right text-gray-500">5%</span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <span className="w-12 text-gray-600">2 star</span>
+                    <div className="flex-1 mx-4 h-2 bg-gray-200 rounded-full overflow-hidden">
+                      <div className="h-full bg-blue-600 rounded-full" style={{ width: '0%' }}></div>
+                    </div>
+                    <span className="w-8 text-right text-gray-500">0%</span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <span className="w-12 text-gray-600">1 star</span>
+                    <div className="flex-1 mx-4 h-2 bg-gray-200 rounded-full overflow-hidden">
+                      <div className="h-full bg-blue-600 rounded-full" style={{ width: '0%' }}></div>
+                    </div>
+                    <span className="w-8 text-right text-gray-500">0%</span>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setShowReviewForm(!showReviewForm)}
+                  className="w-full py-3 px-4 border border-gray-300 rounded-xl text-gray-700 font-semibold hover:bg-gray-50 transition-colors"
+                >
+                  {showReviewForm ? 'Cancel Review' : 'Write a Review'}
+                </button>
+
+                {showReviewForm && (
+                  <div className="mt-4 p-4 border border-gray-200 rounded-xl bg-gray-50 space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Rating</label>
+                      <div className="flex text-yellow-400">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <svg
+                            key={star}
+                            onClick={() => setNewReviewRating(star)}
+                            className={`w-6 h-6 cursor-pointer fill-current ${star <= newReviewRating ? 'text-yellow-400' : 'text-gray-300 hover:text-yellow-200'}`}
+                            viewBox="0 0 20 20"
+                          >
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                          </svg>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Review</label>
+                      <textarea
+                        className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-blue-500 focus:border-blue-500"
+                        rows={3}
+                        placeholder="What do you think about this product?"
+                        value={newReviewContent}
+                        onChange={(e) => setNewReviewContent(e.target.value)}
+                      ></textarea>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Image (optional)</label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                        onChange={(e) => {
+                          if (e.target.files && e.target.files[0]) {
+                            setNewReviewImage(URL.createObjectURL(e.target.files[0]));
+                          }
+                        }}
+                      />
+                      {newReviewImage && (
+                        <img src={newReviewImage} alt="Preview" className="mt-2 h-20 w-20 object-cover rounded-md border border-gray-200" />
+                      )}
+                    </div>
+                    <button
+                      className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
+                      onClick={() => {
+                        if (!newReviewContent.trim()) return;
+                        const newReviewObj: Review = {
+                          id: 'r' + Date.now(),
+                          laptopId: laptop.id,
+                          userName: 'You',
+                          rating: newReviewRating,
+                          date: new Date().toISOString().split('T')[0],
+                          comment: newReviewContent,
+                        };
+                        if (newReviewImage) {
+                          (newReviewObj as any).image = newReviewImage;
+                        }
+                        setAddedReviews([newReviewObj, ...addedReviews]);
+                        setNewReviewContent('');
+                        setNewReviewImage(null);
+                        setNewReviewRating(5);
+                        setShowReviewForm(false);
+                      }}
+                    >
+                      Post Review
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-2">
+                {allReviews.length > 0 ? (
+                  <div className="space-y-8">
+                    {allReviews.map((review, index) => (
+                      <div key={review.id} className={`${index !== 0 ? 'pt-8 border-t border-gray-100' : ''}`}>
+                        <div className="flex justify-between items-start mb-2">
+                          <h4 className="font-bold text-gray-900">{review.userName}</h4>
+                          <span className="text-sm text-gray-400">
+                            {new Date(review.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+                          </span>
+                        </div>
+                        <div className="flex text-yellow-400 mb-3">
+                          {[...Array(5)].map((_, i) => (
+                            <svg key={i} className={`w-4 h-4 fill-current ${i < review.rating ? 'text-yellow-400' : 'text-gray-300'}`} viewBox="0 0 20 20">
+                              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                            </svg>
+                          ))}
+                        </div>
+                        <p className="text-gray-600">{review.comment}</p>
+                        {(review as any).image && (
+                          <img src={(review as any).image} alt="Review attachment" className="mt-4 h-32 w-auto object-contain rounded border border-gray-200" />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-12 text-gray-500 border border-dashed border-gray-200 rounded-xl">
+                    Chưa có đánh giá nào cho sản phẩm này.
+                  </div>
+                )}
+              </div>
             </div>
           )}
           {activeTab === 'specs' && (
