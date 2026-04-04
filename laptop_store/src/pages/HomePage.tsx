@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { 
   Search, 
+  User, // Của bạn bè thêm vào
   Laptop, 
   Gamepad2, 
   Briefcase, 
@@ -9,11 +10,11 @@ import {
   X, 
   Flame, 
   Clock, 
-  TrendingUp,
   Star,
   Sparkles,
   Lightbulb
 } from "lucide-react";
+import { Link } from "react-router-dom"; // Hoặc "react-router" tùy dự án bạn setup
 import { ProductCard } from "../components/ProductCard";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -35,7 +36,7 @@ import type { FilterOptions, SortOption } from "../types";
 import { laptops, getLaptopsByIds } from "../data/laptops.ts";
 import { useStore } from "../context/StoreContext";
 
-// Cấu hình giá trị mặc định
+// Đưa giá trị mặc định ra ngoài để dùng cho hàm Reset
 const initialFilters: FilterOptions & { brand: string } = {
   priceRange: [0, 99999],
   ram: [],
@@ -47,7 +48,7 @@ const initialFilters: FilterOptions & { brand: string } = {
   brand: "All",
 };
 
-// Cấu hình danh mục visual
+// Cấu hình danh mục visual (UI Mới)
 const categoryCards = [
   { id: "Office", label: "Văn phòng", icon: Briefcase, desc: "Mỏng nhẹ, pin trâu", color: "bg-blue-50 text-blue-600" },
   { id: "Gaming", label: "Gaming", icon: Gamepad2, desc: "Hiệu năng cực đỉnh", color: "bg-red-50 text-red-600" },
@@ -62,7 +63,7 @@ export const HomePage: React.FC = () => {
   const [sortBy, setSortBy] = useState<SortOption>("best-selling");
   const [filters, setFilters] = useState(initialFilters);
 
-  // Xóa bộ lọc
+  // Hàm dọn dẹp bộ lọc khi bấm "Xóa bộ lọc"
   const handleClearAllFilters = () => {
     setFilters(initialFilters);
     setSearchQuery("");
@@ -83,6 +84,7 @@ export const HomePage: React.FC = () => {
   // Xử lý Lọc và Sắp xếp
   const filteredLaptops = useMemo(() => {
     if (!laptops || laptops.length === 0) return [];
+
     let result = [...laptops];
 
     if (searchQuery) {
@@ -111,13 +113,7 @@ export const HomePage: React.FC = () => {
     );
 
     if (filters.ram.length > 0) result = result.filter((l) => filters.ram.includes(l.ram));
-    
-    if (filters.cpu.length > 0) {
-      result = result.filter((l) =>
-        filters.cpu.some((cpu) => l.cpu.includes(cpu.replace("Intel ", "i").replace("AMD ", "")))
-      );
-    }
-
+    if (filters.cpu.length > 0) result = result.filter((l) => filters.cpu.some((cpu) => l.cpu.includes(cpu.replace("Intel ", "i").replace("AMD ", ""))));
     if (filters.gpu.length > 0) result = result.filter((l) => filters.gpu.some((gpu) => l.gpu.includes(gpu)));
     if (filters.storageType.length > 0) result = result.filter((l) => filters.storageType.includes(l.storageType));
     if (filters.condition.length > 0) result = result.filter((l) => filters.condition.includes(l.condition));
@@ -139,21 +135,31 @@ export const HomePage: React.FC = () => {
     return result;
   }, [searchQuery, selectedCategory, filters, sortBy]);
 
+  // Các list dùng cho UI section dưới cùng
   const recentlyViewedLaptops = getLaptopsByIds(recentlyViewed).slice(0, 4);
-
-  // Tách các danh sách hiển thị tĩnh (Trang chủ không bị ảnh hưởng bởi bộ lọc ở đây)
   const bestSellers = useMemo(() => laptops.filter((l) => l.isBestSeller).slice(0, 4), []);
   const hotDeals = useMemo(() => laptops.filter((l) => l.isHot).slice(0, 4), []);
-  // Sắp xếp theo ID giảm dần (đóng vai trò là hàng mới về)
   const newestLaptops = useMemo(() => [...laptops].sort((a, b) => String(b.id).localeCompare(String(a.id))).slice(0, 4), []);
-  // Lấy danh sách ngẫu nhiên hoặc slice 1 phần làm gợi ý (Giả lập logic gợi ý)
-  const recommendedLaptops = useMemo(() => laptops.slice(2, 6), []);
+  const recommendedLaptops = useMemo(() => laptops.slice(2, 6), []); // Giả lập data gợi ý
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans">
       
-      {/* 1. HERO SECTION & SEARCH */}
+      {/* 1. HERO SECTION & SEARCH (GIỮ NÚT PROFILE CỦA BẠN BÈ) */}
       <section className="bg-slate-900 text-white pt-20 pb-24 px-4 relative overflow-hidden">
+        
+        {/* NÚT CHUYỂN SANG TRANG PROFILE - Code từ bạn bè */}
+        <div className="absolute top-4 right-4 sm:top-6 sm:right-8 z-50">
+          <Link
+            to="/profile"
+            className="flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white px-5 py-2.5 rounded-full backdrop-blur-md transition-all font-medium border border-white/20 shadow-lg"
+          >
+            <User className="w-5 h-5" />
+            <span className="hidden sm:inline">Tài khoản của tôi</span>
+          </Link>
+        </div>
+
+        {/* Abstract background effect (UI Cũ) */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full max-w-7xl opacity-30 pointer-events-none">
           <div className="absolute top-[-10%] left-[-10%] w-96 h-96 bg-blue-600 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob"></div>
           <div className="absolute top-[-10%] right-[-10%] w-96 h-96 bg-indigo-600 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-2000"></div>
@@ -182,7 +188,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. VISUAL CATEGORIES (Thẻ phân loại trực quan) */}
+      {/* 2. VISUAL CATEGORIES (UI Mới thay thế Button basic) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-20 mb-12">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
           {categoryCards.map((cat) => (
@@ -203,7 +209,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. PROMO CAROUSEL */}
+      {/* 3. PROMO CAROUSEL (UI Mới) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-16">
         <Carousel className="w-full rounded-2xl overflow-hidden shadow-sm border border-slate-200">
           <CarouselContent>
@@ -237,7 +243,7 @@ export const HomePage: React.FC = () => {
           </span>
         </div>
 
-        {/* Filter Control Center */}
+        {/* Filter Control Center (Giao diện mới bo góc) */}
         <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 mb-8 flex flex-col lg:flex-row gap-4 justify-between items-center z-30 relative">
           
           <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
@@ -350,7 +356,7 @@ export const HomePage: React.FC = () => {
         )}
       </div>
 
-      {/* 5. BOTTOM SECTIONS (Chỉ hiển thị nếu người dùng CHƯA tìm kiếm/lọc) */}
+      {/* 5. BOTTOM SECTIONS (Kết hợp các section cũ & mới) */}
       {!hasActiveFilters && (
         <div className="bg-white border-t border-slate-200 py-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
